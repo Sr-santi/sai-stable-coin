@@ -6,7 +6,7 @@ contract Auth {
     event DenyAuthorization(address indexed usr);
 
     // --- Auth ---
-    mapping(address => uint) public authorized;
+    mapping(address => uint256) public authorized;
 
     modifier auth() {
         require(authorized[msg.sender] == 1, "Auth/not-authorized");
@@ -22,6 +22,7 @@ contract Auth {
         authorized[usr] = 1;
         emit GrantAuthorization(usr);
     }
+
     function deny_auth(address usr) external auth {
         authorized[usr] = 0;
         emit DenyAuthorization(usr);

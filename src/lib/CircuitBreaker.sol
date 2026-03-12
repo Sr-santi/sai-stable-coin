@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 contract CircuitBreaker {
-    uint public live; // Active Flag
+    uint256 public live; // Active Flag
 
     event Stop();
 

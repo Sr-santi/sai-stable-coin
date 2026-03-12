@@ -10,13 +10,13 @@ import {CircuitBreaker} from "../lib/CircuitBreaker.sol";
 import {RAY} from "../lib/Math.sol";
 
 interface ICoin {
-    function mint(address, uint) external;
-    function burn(address, uint) external;
+    function mint(address, uint256) external;
+    function burn(address, uint256) external;
 }
 
 interface ICDPEngine {
     // function slip(bytes32, address, int) external;
-    function transfer_coin(address src, address dst, uint wad) external; // update the balances in the CDP Engine contract
+    function transfer_coin(address src, address dst, uint256 wad) external; // update the balances in the CDP Engine contract
 }
 
 contract CoinJoin is Auth, CircuitBreaker {
@@ -33,6 +33,7 @@ contract CoinJoin is Auth, CircuitBreaker {
         cdp_engine = ICDPEngine(cdp_engine_);
         coin = ICoin(coin_);
     }
+
     function stop() external auth {
         _stop();
     }
@@ -42,7 +43,7 @@ contract CoinJoin is Auth, CircuitBreaker {
      * @param usr User to repay the debt for
      * @param wad Amount of coin to repay
      */
-    function join(address usr, uint wad) external {
+    function join(address usr, uint256 wad) external {
         // vat.move
         cdp_engine.transfer_coin(address(this), usr, RAY * wad);
         coin.burn(msg.sender, wad);
@@ -56,7 +57,7 @@ contract CoinJoin is Auth, CircuitBreaker {
      * @param usr User to mint the coin to
      * @param wad Amount of coin to mint,
      */
-    function exit(address usr, uint wad) external not_stopped {
+    function exit(address usr, uint256 wad) external not_stopped {
         // vat.move
         cdp_engine.transfer_coin(msg.sender, address(this), RAY * wad);
         coin.mint(usr, wad);

@@ -10,8 +10,8 @@ import {CircuitBreaker} from "../lib/CircuitBreaker.sol";
 // IGem is the interface for the gem token, ERC-20 and in most cases, it will be used as a collateral
 interface IGem {
     function decimals() external view returns (uint8);
-    function transfer(address, uint) external returns (bool);
-    function transferFrom(address, address, uint) external returns (bool);
+    function transfer(address, uint256) external returns (bool);
+    function transferFrom(address, address, uint256) external returns (bool);
 }
 
 // Interface for the DAI stablecoin, use after implement DaiJoin contract
@@ -22,7 +22,7 @@ interface IGem {
 
 // CDP: Collateralized Debt Position, is the core of the system -> lock your collateral before borrow DAI
 interface ICDPEngine {
-    function modify_collateral_balance(bytes32, address, int) external;
+    function modify_collateral_balance(bytes32, address, int256) external;
     // function move(address, address, uint) external;
 }
 
@@ -57,14 +57,11 @@ contract GemJoin is Auth, CircuitBreaker {
      * rad = 1e45
      * @notice This contract should be authorized by the CDPEngine contract
      */
-    function join(address usr, uint wad) external not_stopped {
-        require(int(wad) >= 0, "GemJoin/overflow");
+    function join(address usr, uint256 wad) external not_stopped {
+        require(int256(wad) >= 0, "GemJoin/overflow");
         // vat.slip
-        cdp_engine.modify_collateral_balance(collateral_type, usr, int(wad));
-        require(
-            gem.transferFrom(msg.sender, address(this), wad),
-            "GemJoin/failed-transfer"
-        );
+        cdp_engine.modify_collateral_balance(collateral_type, usr, int256(wad));
+        require(gem.transferFrom(msg.sender, address(this), wad), "GemJoin/failed-transfer");
         emit Join(usr, wad);
     }
 
@@ -78,14 +75,10 @@ contract GemJoin is Auth, CircuitBreaker {
      * rad = 1e45
      * @notice This contract should be authorized by the CDPEngine contract
      */
-    function exit(address usr, uint wad) external {
+    function exit(address usr, uint256 wad) external {
         require(wad <= 2 ** 255, "GemJoin/overflow");
         // vat.slip
-        cdp_engine.modify_collateral_balance(
-            collateral_type,
-            msg.sender,
-            -int(wad)
-        );
+        cdp_engine.modify_collateral_balance(collateral_type, msg.sender, -int256(wad));
         require(gem.transfer(usr, wad), "GemJoin/failed-transfer");
         emit Exit(usr, wad);
     }

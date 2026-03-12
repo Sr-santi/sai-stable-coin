@@ -31,6 +31,7 @@ contract CDPEngine is Auth, CircuitBreaker {
         // (only admin should change this value)
         uint256 min_debt;
     }
+
     // Urn - vault (CDP)
     struct Position {
         // ink - Locked Collateral [wad]
@@ -50,9 +51,9 @@ contract CDPEngine is Auth, CircuitBreaker {
     uint256 public sys_debt;
 
     // owner => user => 0 | 1 (if user can modify owner's account)
-    mapping(address => mapping(address => uint)) public can;
+    mapping(address => mapping(address => uint256)) public can;
     // collateral_type => user => balance of collateral [wad = 1e18]
-    mapping(bytes32 => mapping(address => uint)) public gem;
+    mapping(bytes32 => mapping(address => uint256)) public gem;
     // user => amount of coin [rad = 1e45]
     mapping(address => uint256) public coin;
 
@@ -81,10 +82,7 @@ contract CDPEngine is Auth, CircuitBreaker {
      * @return bool Whether the user can modify the owner's account
      * @notice original name: wish
      */
-    function can_modify_account(
-        address owner,
-        address usr
-    ) internal view returns (bool) {
+    function can_modify_account(address owner, address usr) internal view returns (bool) {
         return (owner == usr) || (can[owner][usr] == 1);
     }
 
@@ -100,10 +98,7 @@ contract CDPEngine is Auth, CircuitBreaker {
      * @param col_type Collateral type
      */
     function init(bytes32 col_type) external auth {
-        require(
-            collaterals[col_type].rate_acc == 0,
-            "CDPEngine/col_type-already-init"
-        );
+        require(collaterals[col_type].rate_acc == 0, "CDPEngine/col_type-already-init");
         // in units of RAY (1e27)
         collaterals[col_type].rate_acc = RAY;
     }
@@ -114,7 +109,7 @@ contract CDPEngine is Auth, CircuitBreaker {
      * @param value Value to set
      * @notice original source code name: file
      */
-    function set(bytes32 key, uint value) external auth not_stopped {
+    function set(bytes32 key, uint256 value) external auth not_stopped {
         if (key == "sys_max_debt") sys_max_debt = value;
         else revert("CDPEngine/unrecognized-key");
     }
@@ -127,11 +122,7 @@ contract CDPEngine is Auth, CircuitBreaker {
      * @param value Value to set
      * @notice original source code name: file
      */
-    function set(
-        bytes32 col_type,
-        bytes32 key,
-        uint value
-    ) external auth not_stopped {
+    function set(bytes32 col_type, bytes32 key, uint256 value) external auth not_stopped {
         if (key == "spot") collaterals[col_type].spot = value;
         else if (key == "max_debt") collaterals[col_type].max_debt = value;
         else if (key == "min_debt") collaterals[col_type].min_debt = value;
@@ -151,13 +142,10 @@ contract CDPEngine is Auth, CircuitBreaker {
      * @notice only callable by authorized addresses
      * @notice original source code name: slip
      */
-    function modify_collateral_balance(
-        bytes32 col_type,
-        address user,
-        int256 wad
-    ) external auth {
+    function modify_collateral_balance(bytes32 col_type, address user, int256 wad) external auth {
         gem[col_type][user] = Math.add(gem[col_type][user], wad);
     }
+
     // function flux(bytes32 ilk, address src, address dst, uint256 wad) external {
     //     require(wish(src, msg.sender), "Vat/not-allowed");
     //     gem[ilk][src] = _sub(gem[ilk][src], wad);
@@ -229,15 +217,14 @@ contract CDPEngine is Auth, CircuitBreaker {
 
         // either debt has decreased, or debt ceilings are not exceeded
         require(
-            delta_debt <= 0 ||
-                (collateral.debt * collateral.rate_acc <= collateral.max_debt &&
-                    sys_debt <= sys_max_debt),
+            delta_debt <= 0
+                || (collateral.debt * collateral.rate_acc <= collateral.max_debt && sys_debt <= sys_max_debt),
             "CDPEngine/ceiling-exceeded"
         );
         // position is either less risky than before, or it is safe
         require(
             // debt has decreased, or collateral has increased
-            (delta_debt <= 0 && delta_collateral >= 0) ||
+            (delta_debt <= 0 && delta_collateral >= 0) || 
                 // debt is less that safety margin
                 coin_debt <= position.collateral * collateral.spot,
             "CDPEngine/not-safe"
@@ -246,8 +233,7 @@ contract CDPEngine is Auth, CircuitBreaker {
         // position is either more safe, or the owner consents
         require(
             // debt has decreased, or collateral has increased
-            (delta_debt <= 0 && delta_collateral >= 0) ||
-                can_modify_account(cdp, msg.sender),
+            (delta_debt <= 0 && delta_collateral >= 0) || can_modify_account(cdp, msg.sender),
             "CDPEngine/not-allowed-cdp"
         );
         // collateral src consents
@@ -265,18 +251,12 @@ contract CDPEngine is Auth, CircuitBreaker {
         );
 
         // position has no debt, or debt is greater than the minimum debt
-        require(
-            position.debt == 0 || coin_debt >= collateral.min_debt,
-            "CDPEngine/debt-below-minimum"
-        );
+        require(position.debt == 0 || coin_debt >= collateral.min_debt, "CDPEngine/debt-below-minimum");
 
         // Moving collateral from gem_src to cdp, hence opposite sign
         // lock collateral -> - gem, + position (delta_debt >= 0)
         // free collateral -> + gem, - position (delta_debt <= 0)
-        gem[col_type_id][gem_src] = Math.sub(
-            gem[col_type_id][gem_src],
-            delta_collateral
-        );
+        gem[col_type_id][gem_src] = Math.sub(gem[col_type_id][gem_src], delta_collateral);
         // Moving debt to coin_dst, hence same sign
         coin[coin_dst] = Math.add(coin[coin_dst], delta_coin);
 
