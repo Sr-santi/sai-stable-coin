@@ -1,3 +1,5 @@
+This repository is an educational reconstruction of a Collateralized Debt Position (CDP) stablecoin system. 
+
 TBD:
 
 TODO:
