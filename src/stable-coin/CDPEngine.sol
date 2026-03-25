@@ -337,12 +337,22 @@ contract CDPEngine is Auth, CircuitBreaker {
     // }
 
     // // --- Rates ---
-    // function fold(bytes32 i, address u, int rate) external auth {
-    //     require(live == 1, "Vat/not-live");
-    //     Ilk storage ilk = ilks[i];
-    //     ilk.rate = _add(ilk.rate, rate);
-    //     int rad = _mul(ilk.Art, rate);
-    //     coin[u] = _add(coin[u], rad);
-    //     debt = _add(debt, rad);
-    // }
+    /**
+     * @dev Updates the rate_acc for a collateral type and updates the total debt issued
+     * @param col_type Collateral type
+     * @param coin_dst address that will receive the interests of the repaid coin borrowed from the CDP
+     * @param delta_rate_acc delta in the rate_acc (+,-)
+     * @notice original source code name: fold
+     * @notice coin_dst is defined as vow contract address (it receives the profit or the loss)
+     */
+    function update_rate_acc(bytes32 col_type, address coin_dst, int256 delta_rate_acc) external auth not_stopped {
+        Collateral storage col = collaterals[col_type];
+        // note: using custom math library to manage different data types
+        col.rate_acc = Math.add(col.rate_acc, delta_rate_acc);
+        // coin [rad] = debt [wad] * rate_acc [ray]
+        int256 delta_coin = Math.mul(col.debt, delta_rate_acc);
+        coin[coin_dst] = Math.add(coin[coin_dst], delta_coin);
+        // note: updating total debt issued
+        sys_debt = Math.add(sys_debt, delta_coin);
+    }
 }
