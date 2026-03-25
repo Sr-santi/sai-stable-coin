@@ -57,6 +57,12 @@ contract CDPEngine is Auth, CircuitBreaker {
     // user => amount of coin [rad = 1e45]
     mapping(address => uint256) public coin;
 
+    // sin: user => amount of unbacked debt [rad]
+    mapping(address => uint256) public unbacked_debts;
+
+    // vice: Total Unbacked Dai  [rad]
+    uint256 public sys_unbacked_debt;
+
     /**
      * @dev Authorize a user to modify the owner's account
      * @param usr User to grant the permission to
@@ -85,12 +91,6 @@ contract CDPEngine is Auth, CircuitBreaker {
     function can_modify_account(address owner, address usr) internal view returns (bool) {
         return (owner == usr) || (can[owner][usr] == 1);
     }
-
-    // mapping(address => uint256) public sin; // [rad]
-
-    // uint256 public vice; // Total Unbacked Dai  [rad]
-
-    // uint256 public live; // Active Flag
 
     // --- Administration ---
     /**
@@ -322,19 +322,32 @@ contract CDPEngine is Auth, CircuitBreaker {
     // }
 
     // // --- Settlement ---
-    // function heal(uint rad) external {
-    //     address u = msg.sender;
-    //     sin[u] = _sub(sin[u], rad);
-    //     coin[u] = _sub(coin[u], rad);
-    //     vice = _sub(vice, rad);
-    //     debt = _sub(debt, rad);
-    // }
-    // function suck(address u, address v, uint rad) external auth {
-    //     sin[u] = _add(sin[u], rad);
-    //     coin[v] = _add(coin[v], rad);
-    //     vice = _add(vice, rad);
-    //     debt = _add(debt, rad);
-    // }
+    /**
+     * @dev repay unbacked debt by substracting the coin amount and the unbacked debt of msg.sender
+     * @param rad amount in RAD units (1e45)
+     * @notice original source code name: heal
+     */
+    function burn(uint256 rad) external {
+        address user = msg.sender;
+        unbacked_debts[user] -= rad;
+        coin[user] -= rad;
+        sys_unbacked_debt -= rad;
+        sys_debt -= rad;
+    }
+
+    /**
+     * @dev mint Coin to coin_dst and unbacked debt to debt_dst
+     * @param debt_dst address that will receive the unbacked debt
+     * @param coin_dst address that will receive the coin
+     * @param rad amount in RAD units (1e45)
+     * @notice original source code name: suck
+     */
+    function mint(address debt_dst, address coin_dst, uint256 rad) external auth {
+        unbacked_debts[debt_dst] += rad;
+        coin[coin_dst] += rad;
+        sys_unbacked_debt += rad;
+        sys_debt += rad;
+    }
 
     // // --- Rates ---
     /**
