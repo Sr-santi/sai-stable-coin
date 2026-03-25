@@ -104,18 +104,11 @@ contract Pot is Auth, CircuitBreaker {
      */
     function collect_stability_fee() external returns (uint256 new_rate_acc) {
         require(block.timestamp >= updated_at, "Pot/invalid-block.timestamp");
-        new_rate_acc = Math.rmul(
-            Math.rpow(savings_rate, block.timestamp - updated_at, RAY),
-            rate_acc
-        );
+        new_rate_acc = Math.rmul(Math.rpow(savings_rate, block.timestamp - updated_at, RAY), rate_acc);
         uint256 delta_rate_acc = new_rate_acc - rate_acc;
         rate_acc = new_rate_acc;
         updated_at = block.timestamp;
-        cdp_engine.mint(
-            address(ds_engine),
-            address(this),
-            total_pie * delta_rate_acc
-        );
+        cdp_engine.mint(address(ds_engine), address(this), total_pie * delta_rate_acc);
     }
 
     // --- Savings Dai Management ---

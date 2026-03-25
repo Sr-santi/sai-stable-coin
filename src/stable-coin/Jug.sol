@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /// jug.sol -- Dai Lending Rate
+/// Interest Rate (Stability Fee) Manager
 // original source: https://github.com/sky-ecosystem/dss/blob/master/src/jug.sol
 
 pragma solidity ^0.8.24;
 
 import {Auth} from "../lib/Auth.sol";
-import {CircuitBreaker} from "../lib/CircuitBreaker.sol";
 import {ICDPEngine} from "../interfaces/ICDPEngine.sol";
 import {Math, RAY} from "../lib/Math.sol";
 
