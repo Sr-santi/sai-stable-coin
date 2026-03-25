@@ -50,7 +50,20 @@ library Math {
         z = (x * RAY) / y;
     }
 
-    function rpow(uint256 x, uint256 n, uint256 b) internal pure returns (uint256 z) {
+    /**
+     * @dev Function to calculate the compound interest
+     * @param x number that with a decimal base (RAY, WAD, RAD)
+     * @param n power of the compound interest
+     * @param b base of x , constant (RAY, WAD, RAD)
+     * @return z result of the compound interest (RAY, WAD, RAD)
+     * @notice (x/b)**n * b
+    // @notice Can be replaced with opcode exp?
+     */
+    function rpow(
+        uint256 x,
+        uint256 n,
+        uint256 b
+    ) internal pure returns (uint256 z) {
         assembly {
             switch x
             // x = 0
