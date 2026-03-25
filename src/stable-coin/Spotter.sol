@@ -56,11 +56,7 @@ contract Spotter is Auth, CircuitBreaker {
      * @param key "pip" - State variable to set the price feed for the collateral type
      * @param pip_ Price feed address
      */
-    function set(
-        bytes32 col_type,
-        bytes32 key,
-        address pip_
-    ) external auth not_stopped {
+    function set(bytes32 col_type, bytes32 key, address pip_) external auth not_stopped {
         if (key == "pip") collaterals[col_type].pip = IPriceFeed(pip_);
         else revert("Spotter/set-unrecognized-param");
     }
@@ -83,14 +79,12 @@ contract Spotter is Auth, CircuitBreaker {
      * @param key "liquidation_ratio" - State variable to set the liquidation ratio
      * @param data Liquidation ratio value
      */
-    function set(
-        bytes32 col_type,
-        bytes32 key,
-        uint256 data
-    ) external auth not_stopped {
-        if (key == "liquidation_ratio")
+    function set(bytes32 col_type, bytes32 key, uint256 data) external auth not_stopped {
+        if (key == "liquidation_ratio") {
             collaterals[col_type].liquidation_ratio = data;
-        else revert("Spotter/file-unrecognized-param");
+        } else {
+            revert("Spotter/file-unrecognized-param");
+        }
     }
 
     // --- Update value ---
@@ -106,16 +100,14 @@ contract Spotter is Auth, CircuitBreaker {
         // splot = (val * 10 ** 9 / par) / liquidation_ratio
         // since val is in WAD (1e18), we need to convert it to RAY (1e27)
         // we are dividing by liquidation_ratio to set a safety margin for the splot price
-        uint256 spot = ok
-            ? Math.rdiv(
-                Math.rdiv(val * 10 ** 9, par),
-                collaterals[col_type].liquidation_ratio
-            )
-            : 0;
+        uint256 spot = ok ? Math.rdiv(Math.rdiv(val * 10 ** 9, par), collaterals[col_type].liquidation_ratio) : 0;
         cdp_engine.set(col_type, "spot", spot);
         emit UpdateSpot(col_type, val, spot);
     }
 
+    /**
+     * @dev Stop the Spotter contract
+     */
     function stop() external auth {
         _stop();
     }

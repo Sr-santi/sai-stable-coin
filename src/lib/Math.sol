@@ -57,13 +57,9 @@ library Math {
      * @param b base of x , constant (RAY, WAD, RAD)
      * @return z result of the compound interest (RAY, WAD, RAD)
      * @notice (x/b)**n * b
-    // @notice Can be replaced with opcode exp?
+     * // @notice Can be replaced with opcode exp?
      */
-    function rpow(
-        uint256 x,
-        uint256 n,
-        uint256 b
-    ) internal pure returns (uint256 z) {
+    function rpow(uint256 x, uint256 n, uint256 b) internal pure returns (uint256 z) {
         assembly {
             switch x
             // x = 0
