@@ -299,27 +299,44 @@ contract CDPEngine is Auth, CircuitBreaker {
     //     require(either(vtab >= i.dust, v.art == 0), "Vat/dust-dst");
     // }
     // // --- CDP Confiscation ---
-    // function grab(
-    //     bytes32 i,
-    //     address u,
-    //     address v,
-    //     address w,
-    //     int dink,
-    //     int dart
-    // ) external auth {
-    //     Urn storage urn = urns[i][u];
-    //     Ilk storage ilk = ilks[i];
+    /**
+     * @dev Confiscate collateral from a CDP and transfer it to the gem_dst address / liquidate a CDP
+     * @param col_type Collateral type identifier
+     * @param cdp address that maps to CDP
+     * @param gem_dst address to transfer the collateral to
+     * @param debt_dst address to transfer the debt to
+     * @param delta_collateral delta collateral (+, -)
+     * @param delta_debt delta debt (+, -) -> normalised delta debt
+     * @notice only callable by authorized addresses
+     */
+    function grab(
+        // i
+        bytes32 col_type,
+        // u
+        address cdp,
+        // v
+        address gem_dst,
+        // w
+        address debt_dst,
+        // dink
+        int256 delta_collateral,
+        // dart
+        int256 delta_debt
+    ) external auth {
+        Position storage pos = positions[col_type][cdp];
+        Collateral storage col = collaterals[col_type];
 
-    //     urn.ink = _add(urn.ink, dink);
-    //     urn.art = _add(urn.art, dart);
-    //     ilk.Art = _add(ilk.Art, dart);
+        // note: inside the dog contract, this function is called and the delta_debt and delta_collateral are negative
+        pos.collateral = Math.add(pos.collateral, delta_collateral);
+        pos.debt = Math.add(pos.debt, delta_debt);
+        col.debt = Math.add(col.debt, delta_debt);
 
-    //     int dtab = _mul(ilk.rate, dart);
+        int256 delta_coin = Math.mul(col.rate_acc, delta_debt);
 
-    //     gem[i][v] = _sub(gem[i][v], dink);
-    //     sin[w] = _sub(sin[w], dtab);
-    //     vice = _sub(vice, dtab);
-    // }
+        gem[col_type][gem_dst] = Math.sub(gem[col_type][gem_dst], delta_collateral);
+        unbacked_debts[debt_dst] = Math.sub(unbacked_debts[debt_dst], delta_coin);
+        sys_unbacked_debt = Math.sub(sys_unbacked_debt, delta_coin);
+    }
 
     // // --- Settlement ---
     /**
