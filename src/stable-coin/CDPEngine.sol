@@ -305,11 +305,12 @@ contract CDPEngine is Auth, CircuitBreaker {
      * @param cdp address that maps to CDP
      * @param gem_dst address to transfer the collateral to
      * @param debt_dst address to transfer the debt to
-     * @param delta_collateral delta collateral (+, -)
+     * @param delta_col delta collateral (+, -)
      * @param delta_debt delta debt (+, -) -> normalised delta debt
      * @notice only callable by authorized addresses
+     * @notice original source code name: grab
      */
-    function grab(
+    function liquidate_cdp(
         // i
         bytes32 col_type,
         // u
@@ -319,7 +320,7 @@ contract CDPEngine is Auth, CircuitBreaker {
         // w
         address debt_dst,
         // dink
-        int256 delta_collateral,
+        int256 delta_col,
         // dart
         int256 delta_debt
     ) external auth {
@@ -327,13 +328,13 @@ contract CDPEngine is Auth, CircuitBreaker {
         Collateral storage col = collaterals[col_type];
 
         // note: inside the dog contract, this function is called and the delta_debt and delta_collateral are negative
-        pos.collateral = Math.add(pos.collateral, delta_collateral);
+        pos.collateral = Math.add(pos.collateral, delta_col);
         pos.debt = Math.add(pos.debt, delta_debt);
         col.debt = Math.add(col.debt, delta_debt);
 
         int256 delta_coin = Math.mul(col.rate_acc, delta_debt);
 
-        gem[col_type][gem_dst] = Math.sub(gem[col_type][gem_dst], delta_collateral);
+        gem[col_type][gem_dst] = Math.sub(gem[col_type][gem_dst], delta_col);
         unbacked_debts[debt_dst] = Math.sub(unbacked_debts[debt_dst], delta_coin);
         sys_unbacked_debt = Math.sub(sys_unbacked_debt, delta_coin);
     }

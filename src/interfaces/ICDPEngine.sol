@@ -98,7 +98,8 @@ interface ICDPEngine {
         int256 delta_debt
     )
         external;
-    function grab(
+    // grab
+    function liquidate_cdp(
         bytes32 col_type,
         address cdp,
         address gem_dst,
